@@ -3,6 +3,7 @@
 import React from "react";
 import { TeacherApplicationForm } from "@/components/TeacherApplicationForm";
 import { SessionSelector } from "@/components/SessionSelector";
+import { conf } from "@/config/env"; // o "@/lib/config/env" según corresponda
 
 export const TeacherEntry: React.FC<{ isAuthenticated: boolean }> = ({ isAuthenticated }) => {
   const handleLogout = () => {
@@ -10,10 +11,16 @@ export const TeacherEntry: React.FC<{ isAuthenticated: boolean }> = ({ isAuthent
     localStorage.clear();
     sessionStorage.clear();
     document.cookie = "token=; Max-Age=0; path=/;";
-    
-    // 2. Redirigimos a Angular forzando la limpieza de su lado (requiere que el auth guard de Angular entienda el parámetro)
-    // Si Angular no tiene ruta /logout, le pasamos un parámetro para que el login sepa que tiene que matar la sesión previa.
-    window.location.href = "http://localhost:4200/login?forceLogout=true&callbackUrl=http://localhost:3002/ser-profesor";
+
+    // 2. Redirigimos al login del panel privado usando la URL configurada y el origen actual como callback
+    const privateBase = (conf.frontendPrivateUrl || "http://localhost:4200").replace(/\/+$/, "");
+    const publicBase =
+      typeof window !== "undefined"
+        ? window.location.origin
+        : (process.env.NEXT_PUBLIC_FRONTEND_URL || "http://localhost:3002").replace(/\/+$/, "");
+    const callbackUrl = encodeURIComponent(`${publicBase}/ser-profesor`);
+
+    window.location.href = `${privateBase}/login?forceLogout=true&callbackUrl=${callbackUrl}`;
   };
 
   if (!isAuthenticated) {
